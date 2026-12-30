@@ -1,0 +1,25 @@
+.map-surface {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #33464b;
+  border-radius: 12px;
+  background: #142226;
+}
+.map-surface canvas { display: block; width: 100%; height: clamp(230px, 42vh, 435px); touch-action: none; cursor: grab; }
+.map-surface canvas:active { cursor: grabbing; }
+.map-empty { position: absolute; inset: 0; display: grid; margin: 0; place-items: center; padding: 1rem; text-align: center; pointer-events: none; }
+.map-empty[hidden] { display: none; }
+.map-controls button { min-width: 44px; }
+.map-gps, .map-message { min-height: 1.4em; color: #a7e8ee; }
+.map-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: .75rem; }
+.map-metrics div { padding: .8rem; border: 1px solid #33464b; border-radius: 10px; }
+.map-metrics dt { color: #c0cdd1; font-size: .85rem; }
+.map-metrics dd { margin: .25rem 0 0; font-weight: 700; }
+.map-stations { max-height: 21rem; overflow: auto; }
+.map-stations button { min-height: 44px; text-align: left; overflow-wrap: anywhere; }
+.map-stations button[aria-pressed=true] { border-color: #61e3eb; background: #193438; }
+.map-stations strong, .map-stations small { display: block; }
+.form label.map-check { display: flex; align-items: center; gap: .6rem; }
+.map-check input[type=checkbox] { width: 1.2rem; height: 1.2rem; margin: 0; flex: none; }
+.route-map code { overflow-wrap: anywhere; }

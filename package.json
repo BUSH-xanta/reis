@@ -1,0 +1,15 @@
+{
+  "name": "reis-venezia",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "start": "node server/main.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "sax": "1.6.1"
+  }
+}

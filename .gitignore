@@ -1,0 +1,16 @@
+/.reis-data/
+/.qa/
+/node_modules/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+/.venv/
+/.env
+/.env.*
+__pycache__/
+*.apk
+*.xapk
+*.aab
+*.pem
+*.key
+*.sqlite3

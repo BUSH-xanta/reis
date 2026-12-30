@@ -1,0 +1,77 @@
+{
+  "dataset": "synthetic-demo",
+  "items": [
+    {
+      "id": "demo-sku-1",
+      "name": "Вода питьевая (демо)",
+      "category": "Продукты",
+      "price_kopecks": 6500
+    },
+    {
+      "id": "demo-sku-2",
+      "name": "Батончик овсяный (демо)",
+      "category": "Продукты",
+      "price_kopecks": 12000
+    },
+    {
+      "id": "demo-sku-3",
+      "name": "Печенье (демо)",
+      "category": "Продукты",
+      "price_kopecks": 9000
+    },
+    {
+      "id": "demo-sku-4",
+      "name": "Ореховая смесь (демо)",
+      "category": "Продукты",
+      "price_kopecks": 14500
+    },
+    {
+      "id": "demo-sku-5",
+      "name": "Сок яблочный (демо)",
+      "category": "Продукты",
+      "price_kopecks": 11000
+    },
+    {
+      "id": "demo-sku-6",
+      "name": "Сухарики (демо)",
+      "category": "Продукты",
+      "price_kopecks": 7500
+    },
+    {
+      "id": "demo-sku-7",
+      "name": "Кофе чёрный (демо)",
+      "category": "Кофе",
+      "price_kopecks": 16000
+    },
+    {
+      "id": "demo-sku-8",
+      "name": "Кофе с молоком (демо)",
+      "category": "Кофе",
+      "price_kopecks": 19000
+    },
+    {
+      "id": "demo-sku-9",
+      "name": "Чай чёрный (демо)",
+      "category": "Чай",
+      "price_kopecks": 14000
+    },
+    {
+      "id": "demo-sku-10",
+      "name": "Чай травяной (демо)",
+      "category": "Чай",
+      "price_kopecks": 15500
+    },
+    {
+      "id": "demo-sku-11",
+      "name": "Открытка «Рельсы» (демо)",
+      "category": "Открытки",
+      "price_kopecks": 5000
+    },
+    {
+      "id": "demo-sku-12",
+      "name": "Открытка «Станция» (демо)",
+      "category": "Открытки",
+      "price_kopecks": 6000
+    }
+  ]
+}
