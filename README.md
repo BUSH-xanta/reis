@@ -37,7 +37,7 @@
 | 🛏️ **Бельё** | Учитывать выдачу и возврат комплектов |
 | 🍴 **Инвентарь** | Учитывать выдачу и приём предметов, в том числе посуды |
 | 📝 **Журнал** | Просматривать историю операций по рейсу |
-| 🗺️ **Маршрут** | Импортировать проверенные станции, использовать локальную геолокацию по запросу |
+| 🗺️ **Маршрут** | Вводить остановки вручную или импортировать разрешённый файл, использовать локальную геолокацию по запросу |
 | 💾 **Данные** | Сохранять историю на устройстве, выгружать и восстанавливать резервные копии |
 
 ### 📲 Начало работы
@@ -47,7 +47,7 @@
 3. Если рейс уже открыт, приложение сразу вернёт вас к нему.
 4. Ведите учёт во время поездки и сохраняйте резервные копии.
 
-После первого открытия дождитесь отметки «Готов к офлайн».
+После первого открытия дождитесь отметки «Готов к офлайн». В актуальном исходном коде доступно создание рейса с первого экрана; опубликованная версия может обновляться позже репозитория.
 
 > [!IMPORTANT]
 > Данные локального режима привязаны к браузеру и устройству. Очистка данных сайта, приватный режим или переход на другое устройство могут привести к потере локальной истории. Регулярно выполняйте экспорт через «Ещё → Данные и офлайн».
@@ -85,7 +85,7 @@ Designed for journeys with unreliable connectivity, it offers an offline-first e
 | 🛏️ **Linen** | Record the issue and return of linen sets |
 | 🍴 **Equipment** | Track issued and returned items, including tableware |
 | 📝 **Logbook** | Review trip transaction history |
-| 🗺️ **Route** | Import verified stations and request local geolocation |
+| 🗺️ **Route** | Enter stops manually or import a file you are authorized to use, and request local geolocation |
 | 💾 **Data** | Store history on the device, export and restore backups |
 
 ### 📲 Getting started
@@ -176,9 +176,9 @@ Found a bug or have an idea? [Open a GitHub issue](https://github.com/BUSH-xanta
 
 ## 📄 Атрибуция / Attribution
 
-Разработано СОП «Венеция». Данные официальных источников расписания сопровождаются соответствующей атрибуцией. Внешние зависимости распространяются на условиях их собственных лицензий. Разрешение на распространение исходников определяется владельцем репозитория.
+Разработано СОП «Венеция». Данные официальных источников расписания сопровождаются соответствующей атрибуцией. Внешние зависимости распространяются на условиях их собственных лицензий. Отдельная лицензия на исходный код пока не опубликована. По вопросам использования и распространения обращайтесь к владельцу репозитория.
 
-Developed by the Venezia Student Train Attendant Team. Official timetable data is accompanied by the relevant provider attribution. External dependencies are subject to their own licenses. Permission to redistribute the source code is determined by the repository owner.
+Developed by the Venezia Student Train Attendant Team. Official timetable data is accompanied by the relevant provider attribution. External dependencies are subject to their own licenses. A separate source-code license has not yet been published. Contact the repository owner with questions about use and redistribution.
 
 <div align="center">
 
