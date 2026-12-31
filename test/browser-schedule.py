@@ -49,9 +49,10 @@ def button(page, name):
 
 def open_route(page):
     button(page, "Создать свой рейс").click()
+    page.get_by_text("Поиск расписания", exact=True).click()
     lookup = page.locator("#scheduleLookup")
     expect(lookup).to_be_visible()
-    expect(page.get_by_role("dialog").locator('form[data-form="trip"]')).to_be_hidden()
+    expect(page.get_by_role("dialog").locator('form[data-form="trip"]')).to_be_visible()
     return lookup
 
 
@@ -73,8 +74,8 @@ def test_disabled(browser, base):
     ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
     page = ctx.new_page()
     page.goto(base)
-    expect(page.get_by_role("heading", name="Мой рейс")).to_be_visible()
-    button(page, "Создать свой рейс").click()
+    expect(page.get_by_role("dialog").get_by_role("heading", name="Новый рейс")).to_be_visible()
+    page.get_by_text("Поиск расписания", exact=True).click()
     form = page.locator("#scheduleLookup")
     expect(form.get_by_text("Источник не подключён.", exact=True)).to_be_visible()
     expect(form.get_by_role("button", name="Найти рейс")).to_be_disabled()
@@ -89,7 +90,7 @@ def test_disabled(browser, base):
     expect(page.locator("#network")).to_contain_text("Готов к офлайн")
     ctx.set_offline(True)
     page.reload()
-    expect(page.get_by_role("heading", name="Мой рейс")).to_be_visible()
+    expect(page.get_by_role("dialog").get_by_role("heading", name="Новый рейс")).to_be_visible()
     expect(page.locator("#network")).to_contain_text("Без сети")
     ctx.close()
 
@@ -102,6 +103,8 @@ def test_mobile(browser, base, device):
     page.on("request", lambda request: requests.append(request) if "/api/" in request.url else None)
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(base)
+    expect(page.get_by_role("dialog").get_by_role("heading", name="Новый рейс")).to_be_visible()
+    button(page, "Закрыть").click()
     login(page)
     form = open_route(page)
     find = form.get_by_role("button", name="Найти рейс")

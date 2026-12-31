@@ -43,11 +43,11 @@
 ### 📲 Начало работы
 
 1. Откройте [sop.spbso.site](https://sop.spbso.site/).
-2. Создайте свой рейс или отдельно откройте учебный пример.
-3. Укажите данные поезда, вагона и маршрута.
+2. В открывшейся форме укажите поезд, вагон и маршрут.
+3. Если рейс уже открыт, приложение сразу вернёт вас к нему.
 4. Ведите учёт во время поездки и сохраняйте резервные копии.
 
-После первого открытия дождитесь отметки «Готов к офлайн». В актуальном исходном коде создание своего рейса доступно напрямую с первого экрана; обновление публичного сайта может отставать от репозитория.
+После первого открытия дождитесь отметки «Готов к офлайн».
 
 > [!IMPORTANT]
 > Данные локального режима привязаны к браузеру и устройству. Очистка данных сайта, приватный режим или переход на другое устройство могут привести к потере локальной истории. Регулярно выполняйте экспорт через «Ещё → Данные и офлайн».
@@ -91,8 +91,8 @@ Designed for journeys with unreliable connectivity, it offers an offline-first e
 ### 📲 Getting started
 
 1. Open [sop.spbso.site](https://sop.spbso.site/).
-2. Create your own trip or open the optional demo.
-3. Enter the train, carriage and route details.
+2. Enter the train, carriage and route in the form that opens automatically.
+3. An active trip reopens when you return.
 4. Record operations during the journey and make regular backups.
 
 Wait for the offline-ready indicator on your first visit. The latest source code includes a direct trip creation action on the first screen; the live deployment may lag behind the repository.
