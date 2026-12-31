@@ -23,7 +23,7 @@ export function scheduleForm() {
   </form>`;
 }
 
-export function mountSchedule(form, { train = '', date, profile }) {
+export function mountSchedule(form, { train = '', date, profile, onUnavailable = () => {} }) {
   const dialog = form.closest('dialog');
   const status = form.querySelector('[data-schedule-status]');
   const output = form.querySelector('[data-schedule-result]');
@@ -59,7 +59,10 @@ export function mountSchedule(form, { train = '', date, profile }) {
       });
       const disabled = !response.ok || !(await response.json()).enabled;
       if (!available()) return;
-      if (disabled) status.textContent = 'Источник не подключён.';
+      if (disabled) {
+        status.textContent = 'Источник не подключён.';
+        onUnavailable();
+      }
       else if (profile === 'guest') status.textContent = 'Войдите в облачный профиль, чтобы искать рейсы.';
       else {
         confirmed = true;
@@ -67,8 +70,11 @@ export function mountSchedule(form, { train = '', date, profile }) {
         submit.disabled = false;
       }
     } catch {
-      if (available()) status.textContent = navigator.onLine
-        ? 'Источник не подключён.' : 'Для поиска расписания нужна сеть.';
+      if (available()) {
+        status.textContent = navigator.onLine
+          ? 'Источник не подключён.' : 'Для поиска расписания нужна сеть.';
+        onUnavailable();
+      }
     } finally { clearTimeout(timeout); }
   }
 

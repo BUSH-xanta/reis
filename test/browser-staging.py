@@ -60,8 +60,7 @@ def route_change(page, label):
 
 
 def create_trip(page):
-    button(page, "Создать рейс").click()
-    page.get_by_text("Ручной ввод и импорт файла", exact=True).click()
+    button(page, "Создать свой рейс").click()
     dialog = page.get_by_role("dialog")
     dialog.locator('form[data-form="trip"]').get_by_label("Номер поезда").fill("QA-91")
     dialog.get_by_label("Номер вагона").fill("91")
@@ -74,6 +73,68 @@ def create_trip(page):
 def assert_width(page):
     sizes = page.evaluate("({ width: innerWidth, scroll: document.documentElement.scrollWidth })")
     assert sizes["scroll"] <= sizes["width"], sizes
+
+
+def check_first_start(p, origin):
+    options = {"args": ["--no-sandbox", "--disable-dev-shm-usage"]}
+    chromium = os.environ.get("REIS_CHROMIUM")
+    if chromium:
+        options["executable_path"] = chromium
+    with p.chromium.launch(**options) as browser:
+        phone = browser.new_context(**p.devices["iPhone 13"])
+        page = phone.new_page()
+        page.goto(origin)
+        cta = button(page, "Создать свой рейс")
+        expect(cta).to_be_in_viewport()
+        expect(button(page, "Посмотреть демо")).to_be_visible()
+        expect(body(page).get_by_text("Демо-рейс", exact=True)).to_have_count(0)
+        cta.click()
+        manual = page.locator('form[data-form="trip"]')
+        expect(manual.get_by_label("Номер поезда")).to_be_visible()
+        expect(manual.get_by_label("Название", exact=True).first).to_have_value("")
+        expect(manual.get_by_label("Название", exact=True).last).to_have_value("")
+        button(page, "Закрыть").click()
+        create_trip(page)
+        expect(button(page, "Создать свой рейс")).to_have_count(0)
+        expect(page.locator("#network")).to_contain_text("Готов к офлайн")
+        page.reload()
+        expect(body(page).get_by_text("Тестовая первая", exact=False).first).to_be_visible()
+        phone.set_offline(True)
+        page.close()
+        reopened = phone.new_page()
+        reopened.goto(origin)
+        expect(body(reopened).get_by_text("Тестовая первая", exact=False).first).to_be_visible()
+        expect(button(reopened, "Создать свой рейс")).to_have_count(0)
+        assert_width(reopened)
+        phone.close()
+
+        optional = browser.new_context()
+        page = optional.new_page()
+        page.goto(origin)
+        button(page, "Посмотреть демо").click()
+        expect(body(page).get_by_text("Демо-рейс", exact=True)).to_be_visible()
+        expect(button(page, "Создать свой рейс")).to_be_in_viewport()
+        optional.close()
+
+        legacy = browser.new_context(**p.devices["iPhone 13"])
+        old_demo = subprocess.check_output(["node", "--input-type=module", "-e", """
+            import { sample } from './dist/core.js';
+            import { makeDemoCommerce } from './dist/commerce.js';
+            import { parseCatalog } from './dist/catalog-format.js';
+            import { readFileSync } from 'node:fs';
+            console.log(JSON.stringify(sample(makeDemoCommerce, parseCatalog(JSON.parse(readFileSync('dist/catalog.json'))))));
+        """], text=True)
+        legacy.add_init_script("localStorage.setItem('reis.venezia.local.v1', " + json.dumps(old_demo) + ");")
+        page = legacy.new_page()
+        page.goto(origin)
+        expect(body(page).get_by_text("Демо-рейс", exact=True)).to_be_visible()
+        expect(button(page, "Создать свой рейс")).to_be_in_viewport()
+        create_trip(page)
+        page.goto(origin + "/#more")
+        expect(body(page).get_by_text("Закрытые рейсы", exact=True)).to_be_visible()
+        expect(body(page).get_by_text("Демо", exact=False).first).to_be_visible()
+        legacy.close()
+    print("PASS first start: primary CTA, optional demo, prior demo preserved, mobile, real trip survives reload and offline new tab")
 
 
 def check_browser(p, origin):
@@ -105,7 +166,7 @@ def check_browser(p, origin):
     assert_width(mobile)
 
     login(desktop, "browser-alfa")
-    desktop.get_by_role("button", name="Создать рейс").wait_for()
+    desktop.get_by_role("button", name="Создать свой рейс").wait_for()
     create_trip(desktop)
     sync_now(desktop, "версия 1")
 
@@ -113,7 +174,7 @@ def check_browser(p, origin):
     expect(body(mobile).get_by_text("Тестовая первая", exact=False).first).to_be_visible()
     assert_width(mobile)
     login(other, "browser-beta")
-    expect(button(other, "Создать рейс")).to_be_visible()
+    expect(button(other, "Создать свой рейс")).to_be_visible()
     assert api(other, "head")["data"]["version"] == 0
     assert api(other, "versions/1")["status"] == 404
     create_trip(other)
@@ -245,7 +306,7 @@ def check_migration(p, origin):
     page.goto(origin)
     expect(body(page).get_by_text("Станция из старого формата", exact=False).first).to_be_visible()
     login(page, "browser-migration")
-    expect(button(page, "Создать рейс")).to_be_visible()
+    expect(button(page, "Создать свой рейс")).to_be_visible()
     button(page, "Облачный профиль").first.click()
     button(page, "Перенести местные рейсы").click()
     button(page, "Скопировать в профиль").click()
@@ -265,7 +326,7 @@ def check_migration(p, origin):
         "name": "qa-restore.json", "mimeType": "application/json", "buffer": json.dumps(verify_file).encode()
     })
     button(page, "Заменить из копии").click()
-    expect(button(page, "Создать рейс")).to_be_visible()
+    expect(button(page, "Создать свой рейс")).to_be_visible()
     sync_now(page, "версия 2")
     button(page, "Облачный профиль").first.click()
     page.get_by_text("Копии до восстановления · 1", exact=True).click()
@@ -274,8 +335,7 @@ def check_migration(p, origin):
     assert json.loads(previous.value.path().read_text())["active"] == "migrated-fake-trip"
     assert page.evaluate("JSON.parse(localStorage.getItem('reis.venezia.local.v1')).active") == "migrated-fake-trip"
     button(page, "Закрыть").click()
-    button(page, "Создать рейс").click()
-    page.get_by_text("Ручной ввод и импорт файла", exact=True).click()
+    button(page, "Создать свой рейс").click()
     dialog = page.get_by_role("dialog")
     dialog.locator('form[data-form="trip"]').get_by_label("Номер поезда").fill("QA-IMPORT")
     dialog.get_by_label("Номер вагона").fill("93")
@@ -316,6 +376,7 @@ def main():
             try:
                 assert "РЕЙС staging" in server.stdout.readline(), server.stderr.read()
                 with sync_playwright() as p:
+                    check_first_start(p, origin)
                     check_browser(p, origin)
                     check_migration(p, origin)
             finally:

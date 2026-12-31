@@ -3,3 +3,6 @@
 .schedule-lookup [hidden]{display:none}.schedule-lookup h3,.schedule-lookup h4{margin:0}.schedule-lookup a{color:var(--cyan)}.schedule-lookup input{min-width:0}.schedule-stops{margin:0;padding-inline-start:1.8rem}.schedule-stops li{padding:.55rem .15rem;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.schedule-stops small{display:block;color:var(--sub)}
 
 [data-sync-cloud][hidden],[data-sync-login][hidden]{display:none}
+
+.route-start,.route-start label,.route-start input,.route-start .route-edit{min-width:0;max-width:100%}
+@media (max-width:520px){.route-start .form-row{grid-template-columns:minmax(0,1fr)}}

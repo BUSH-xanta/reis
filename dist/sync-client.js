@@ -5,7 +5,7 @@ const GUEST = { id: 'guest', login: null };
 const empty = () => ({ format: 'reis-1', active: null, trips: [] });
 const initial = snapshot => ({ snapshot, generation: 0, base: 0, baseOperation: null, dirty: false, pending: null, conflict: null, recovery: [] });
 
-export async function connectSync({ verify, makeDemo, onChange, onStatus }) {
+export async function connectSync({ verify, onChange, onStatus }) {
   const opening = indexedDB.open('reis-staging', 1);
   opening.onupgradeneeded = () => opening.result.createObjectStore('profiles');
   const storage = await new Promise((resolve, reject) => {
@@ -60,7 +60,7 @@ export async function connectSync({ verify, makeDemo, onChange, onStatus }) {
     let snapshot = empty();
     if (key === GUEST.id) {
       const raw = localStorage.getItem(LEGACY);
-      snapshot = raw === null ? makeDemo() : JSON.parse(raw);
+      if (raw !== null) snapshot = JSON.parse(raw);
       verify(snapshot);
     }
     return store(key, old => old || initial(snapshot));

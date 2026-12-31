@@ -48,7 +48,7 @@ def button(page, name):
 
 
 def open_route(page):
-    button(page, "Создать рейс").click()
+    button(page, "Создать свой рейс").click()
     lookup = page.locator("#scheduleLookup")
     expect(lookup).to_be_visible()
     expect(page.get_by_role("dialog").locator('form[data-form="trip"]')).to_be_hidden()
@@ -74,12 +74,11 @@ def test_disabled(browser, base):
     page = ctx.new_page()
     page.goto(base)
     expect(page.get_by_role("heading", name="Мой рейс")).to_be_visible()
-    button(page, "Начать свой рейс").click()
+    button(page, "Создать свой рейс").click()
     form = page.locator("#scheduleLookup")
     expect(form.get_by_text("Источник не подключён.", exact=True)).to_be_visible()
     expect(form.get_by_role("button", name="Найти рейс")).to_be_disabled()
     assert_width(page)
-    page.get_by_text("Ручной ввод и импорт файла", exact=True).click()
     expect(page.get_by_role("dialog").locator('form[data-form="trip"]')).to_be_visible()
     assert page.request.post(base + "/api/schedule/lookup", data={}, headers={"Origin": base}).status == 503
     button(page, "Закрыть").click()
