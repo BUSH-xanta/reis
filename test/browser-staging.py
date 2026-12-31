@@ -59,16 +59,17 @@ def route_change(page, label):
     expect(body(page).get_by_text(label, exact=False).first).to_be_visible()
 
 
-def create_trip(page):
+def create_trip(page, train="QA-91"):
     dialog = page.get_by_role("dialog")
     if not dialog.is_visible():
         button(page, "Создать свой рейс").click()
-    dialog.locator('form[data-form="trip"]').get_by_label("Номер поезда").fill("QA-91")
+    dialog.locator('form[data-form="trip"]').get_by_label("Номер поезда").fill(train)
     dialog.get_by_label("Номер вагона").fill("91")
     dialog.get_by_label("Название", exact=True).nth(0).fill("Тестовая первая")
     dialog.get_by_label("Название", exact=True).nth(1).fill("Тестовая вторая")
     button(page, "Открыть рейс").click()
-    expect(body(page).get_by_text("Тестовая первая", exact=False).first).to_be_visible()
+    expect(dialog).to_have_count(0)
+    expect(body(page).get_by_text(f"Поезд {train} ·", exact=False)).to_be_visible()
 
 
 def assert_width(page):
@@ -284,6 +285,119 @@ def check_browser(p, origin):
     browser.close()
 
 
+def check_offline_backups(p, origin):
+    options = {"args": ["--no-sandbox", "--disable-dev-shm-usage"]}
+    if os.environ.get("REIS_CHROMIUM"):
+        options["executable_path"] = os.environ["REIS_CHROMIUM"]
+
+    def upload(page, contents):
+        page.locator("#backupFile").set_input_files({
+            "name": "reis-qa.json", "mimeType": "application/json", "buffer": contents
+        })
+
+    def download(page, label="Скачать копию"):
+        with page.expect_download() as event:
+            button(page, label).click()
+        return json.loads(event.value.path().read_text())
+
+    def check_archive(page):
+        page.locator('[data-act="archive"]').filter(has_text="QA-ARCHIVE").click()
+        expect(body(page).get_by_role("heading", name="Архив рейса")).to_be_visible()
+        page.locator("summary").filter(has_text="Журнал ·").click()
+        expect(body(page).get_by_text("Рейс закрыт", exact=False)).to_be_visible()
+        expect(body(page).get_by_text("Прибытие · Тестовая вторая", exact=False)).to_be_visible()
+        expect(button(page, "Закрыть рейс")).to_have_count(0)
+        button(page, "Назад").click()
+
+    with p.chromium.launch(**options) as browser:
+        phone = browser.new_context(**p.devices["iPhone 13"], accept_downloads=True)
+        # Exercise the IndexedDB write guard even when a tab misses the cross-tab notification.
+        phone.add_init_script("window.BroadcastChannel = undefined")
+        page = phone.new_page()
+        page.goto(origin)
+        expect(page.get_by_role("dialog").get_by_role("heading", name="Новый рейс")).to_be_visible()
+        create_trip(page, "QA-ARCHIVE")
+        expect(page.locator("#network")).to_contain_text("Готов к офлайн")
+        phone.set_offline(True)
+
+        button(page, "Следующая станция").click()
+        expect(button(page, "Конечная станция")).to_be_visible()
+        page.goto(origin + "/#more")
+        page.locator('[data-act="close-trip"]').click()
+        page.get_by_role("dialog").get_by_role("button", name="Закрыть рейс", exact=True).click()
+        check_archive(page)
+        page.goto(origin + "/#home")
+        expect(page.get_by_role("dialog").get_by_role("heading", name="Новый рейс")).to_be_visible()
+        create_trip(page, "QA-ACTIVE")
+        page.goto(origin + "/#more")
+        full = download(page)
+        archived_only = {"format": "reis-1", "active": None,
+                         "trips": [t for t in full["trips"] if t["closed"]]}
+        assert len(full["trips"]) == 2 and len(archived_only["trips"]) == 1
+
+        page.reload()
+        check_archive(page)
+        button(page, "Восстановить из файла").click()
+        upload(page, b"{")
+        expect(page.get_by_role("alert")).to_contain_text("прочитать как JSON")
+        repeated = {**full, "trips": [*full["trips"], full["trips"][0]]}
+        upload(page, json.dumps(repeated).encode())
+        expect(page.get_by_role("alert")).to_contain_text("Повтор")
+        expect(button(page, "Заменить из копии")).to_have_count(0)
+        upload(page, json.dumps(full, sort_keys=True).encode())
+        expect(page.get_by_role("heading", name="Данные совпадают")).to_be_visible()
+        expect(button(page, "Заменить из копии")).to_have_count(0)
+        button(page, "Готово").click()
+        expect(page.locator('[data-act="restore-local-list"]')).to_have_count(0)
+        assert download(page) == full
+
+        button(page, "Восстановить из файла").click()
+        upload(page, json.dumps(archived_only).encode())
+        expect(page.get_by_role("dialog")).to_contain_text("Из них закрытых: 1")
+        expect(page.get_by_role("dialog")).to_contain_text("Активный рейс в копии: Нет")
+        assert_width(page)
+        button(page, "Отмена").click()
+        assert download(page) == full
+
+        button(page, "Восстановить из файла").click()
+        upload(page, json.dumps(archived_only).encode())
+        other = phone.new_page()
+        other.goto(origin)
+        button(other, "Следующая станция").click()
+        expect(button(other, "Конечная станция")).to_be_visible()
+        other.close()
+        button(page, "Заменить из копии").click()
+        expect(page.get_by_role("alert")).to_contain_text("Рейсы изменились")
+        button(page, "Закрыть").click()
+        page.reload()
+        latest = download(page)
+        assert latest["trips"][-1]["events"][-1]["label"] == "Прибытие · Тестовая вторая"
+        expect(page.locator('[data-act="restore-local-list"]')).to_have_count(0)
+
+        button(page, "Восстановить из файла").click()
+        upload(page, json.dumps(archived_only).encode())
+        button(page, "Заменить из копии").click()
+        expect(button(page, "Копии на устройстве · 1")).to_be_visible()
+        page.close()
+        page = phone.new_page()
+        page.goto(origin + "/#more")
+        check_archive(page)
+        assert download(page) == archived_only
+        button(page, "Копии на устройстве · 1").click()
+        assert download(page, "Скачать копию 1") == latest
+        button(page, "Открыть копию 1").click()
+        expect(page.get_by_role("dialog")).to_contain_text("Активный рейс в копии: Поезд QA-ACTIVE")
+        button(page, "Заменить из копии").click()
+        expect(page.locator(".stop.now")).to_contain_text("Тестовая вторая")
+        page.goto(origin + "/#more")
+        assert download(page) == latest
+        check_archive(page)
+        expect(button(page, "Копии на устройстве · 2")).to_be_visible()
+        assert_width(page)
+
+    print("PASS mobile offline backup: invalid/duplicate files, stale restore, archived log, reload, new tab and local rollback")
+
+
 def check_migration(p, origin):
     options = {"args": ["--no-sandbox", "--disable-dev-shm-usage"]}
     if os.environ.get("REIS_CHROMIUM"):
@@ -375,6 +489,7 @@ def main():
                     check_first_start(p, origin)
                     check_browser(p, origin)
                     check_migration(p, origin)
+                    check_offline_backups(p, origin)
             finally:
                 server.terminate()
                 server.wait(timeout=10)

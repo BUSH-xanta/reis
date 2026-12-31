@@ -65,6 +65,23 @@ export function verifyBackup(db,checkCommerce){
  }
  check(db.trips.filter(t=>!t.closed).length<=1,'В копии более одного открытого рейса');check((db.active===null&&!db.trips.some(t=>!t.closed))||db.trips.some(t=>t.id===db.active&&!t.closed),'Некорректный активный рейс');return true;
 }
+export function sameBackup(a, b) {
+  const pending = [[a, b]];
+  while (pending.length) {
+    const [left, right] = pending.pop();
+    if (left === right) continue;
+    if (!left || !right || typeof left !== 'object' || typeof right !== 'object') return false;
+    const array = Array.isArray(left);
+    if (array !== Array.isArray(right) || (array && left.length !== right.length)) return false;
+    const keys = Object.keys(left);
+    if (keys.length !== Object.keys(right).length) return false;
+    for (const key of keys) {
+      if (!Object.hasOwn(right, key)) return false;
+      if (left[key] !== right[key]) pending.push([left[key], right[key]]);
+    }
+  }
+  return true;
+}
 export function sample(makeDemoCommerce,catalog){
  const today=new Date(Date.now()+108e5).toISOString().slice(0,10), ms=(time)=>Date.parse(today+'T'+time+':00+03:00');
  const t=createTrip({train:'027А',car:'07',date:today,seats:54,shift:'Первая смена',stops:[{name:'Санкт-Петербург',arr:null,dep:ms('08:00')},{name:'Тосно',arr:ms('08:50'),dep:ms('08:54')},{name:'Чудово',arr:ms('09:28'),dep:ms('09:33')},{name:'Бологое',arr:ms('11:35'),dep:ms('11:48')},{name:'Москва',arr:ms('15:40'),dep:null}]});t.demo=true;record(t,'Открыт демонстрационный рейс');for(const seat of [1,2,5,7,9,10,12,16,19,21,24,27]){const j=book(t,seat,0,seat%3===0?2:4);journeyAction(t,j.id,'board')}
