@@ -50,6 +50,8 @@ Wait for the offline-ready indicator on your first visit. The latest source code
 > [!IMPORTANT]
 > Local data is tied to your browser and device. Clearing site data, using private browsing or switching devices may result in lost local history. Regularly export a backup using **More → Data and offline**.
 
+Under **More → Data and offline**, open a JSON backup (up to 15 MB) to see its trip count, archive count and active trip before replacing the current data. Importing an identical backup leaves the data unchanged. After a replacement, use **Copies on this device** in the same section to reopen or download the previous data, including archived trips and their logs. These copies are stored in the browser, so keep a downloaded copy somewhere safe. Station map coordinates are stored separately on the device.
+
 ### 🛠️ Project status
 
 | Feature | Status |
@@ -162,6 +164,8 @@ Developed by the Venezia Student Train Attendant Team. Official timetable data i
 
 > [!IMPORTANT]
 > Данные локального режима привязаны к браузеру и устройству. Очистка данных сайта, приватный режим или переход на другое устройство могут привести к потере локальной истории. Регулярно выполняйте экспорт через «Ещё → Данные и офлайн».
+
+В разделе «Ещё → Данные и офлайн» откройте копию JSON размером до 15 МБ. Перед заменой приложение покажет общее число рейсов, число закрытых и активный рейс. Повторный импорт той же копии оставит данные как есть. После замены откройте «Копии на устройстве» в том же разделе, чтобы вернуть или скачать предыдущие данные вместе с архивом и журналами. Эти копии хранятся в браузере, поэтому держите скачанный файл в безопасном месте. Координаты станций для карты хранятся на устройстве отдельно.
 
 ### 🛠️ Состояние проекта
 

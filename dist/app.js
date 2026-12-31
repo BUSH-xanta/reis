@@ -1,6 +1,6 @@
 import {parseCatalog} from './catalog-format.js';
 import {mountSchedule,scheduleForm} from './schedule-lookup.js';
-import {ITEMS,createTrip,verifyBackup,record,book,journeyAction,nextStop,holdings,totals,move,closeTrip,validateStops} from './core.js';
+import {ITEMS,createTrip,verifyBackup,sameBackup,record,book,journeyAction,nextStop,holdings,totals,move,closeTrip,validateStops} from './core.js';
 import {ico} from './icons.js';
 import {mountCommerce,commerceSummary,validateCommerce,carryCommerce} from './commerce.js';
 import {connectSync} from './sync-client.js';
@@ -16,7 +16,7 @@ const title=(name,sub,extra='')=>'<div class="head"><div><div class="eyebrow">Р
 function notify(msg,error=false){const n=$('#toast');n.textContent=msg;n.className='toast'+(error?' error':'');clearTimeout(toastTimer);toastTimer=setTimeout(()=>{n.textContent=''},4000)}
 function fail(err){const msg=String(err.message||err);if($('#modal').open&&$('#err'))$('#err').textContent=msg;else notify(msg,true)}
 function expected(){return {profile:profile.id,generation:state.generation}}
-async function save(next, options){saving++;try{await sync.save(next,expected(),options);return true}catch(err){fail(err.name==='QuotaExceededError'?Error('Память браузера заполнена. Изменения не сохранены. Сделайте резервную копию.'):err);return false}finally{saving--}}
+async function save(next, options, context=expected()){saving++;try{await sync.save(next,context,options);return true}catch(err){fail(err.name==='QuotaExceededError'?Error('Память браузера заполнена. Изменения не сохранены. Сделайте резервную копию.'):err);return false}finally{saving--}}
 async function edit(fn){try{const n=structuredClone(db),t=n.trips.find(t=>t.id===n.active);if(!t||selectedArchive)throw Error('Нет открытого рейса');fn(t,n);return await save(n)}catch(err){fail(err);return false}}
 function dial(name,body,sub='',scope=''){const d=$('#modal');d.dataset.scope=scope;$('#modalBody').innerHTML='<div class="modal-inner"><div class="modal-head"><div><h2>'+name+'</h2>'+hint(sub)+'</div>'+btn(ic('close'),'dismiss','xbtn','aria-label="Закрыть"')+'</div>'+body+'<p id="err" role="alert" class="form-error"></p></div>';if(!d.open)d.showModal()}
 function dismiss(){if($('#modal').open)$('#modal').close()}
@@ -62,7 +62,7 @@ function moveCaps(){const f=$('form[data-form=move]');if(!f)return;const t=trip(
 function archiveList(){const ts=db.trips.filter(t=>t.closed).slice().reverse();return '<div class="sectionhead"><h2>Закрытые рейсы</h2>'+badge(String(ts.length))+'</div><div class="card list">'+(ts.length?ts.map(t=>btn('<div class="row-main">'+ic('train')+'<div><strong>'+e(t.train)+' · '+routeTitle(t)+'</strong><small>Вагон '+e(t.car)+' · '+day(t.date)+(t.demo?' · Демо':'')+'</small></div></div>'+ic('chev'),'archive','wide-row','data-id="'+e(t.id)+'"')).join(''):'<p class="empty">Закрытые рейсы появятся здесь.</p>')+'</div>'}
 function archive(t){const s=commerceSummary(t.commerce);return title('Архив рейса',e(t.date)+' · только просмотр',btn('Назад','back-more','soft'))+'<div class="hero"><div class="eyebrow">'+e(t.train)+' · ВАГОН '+e(t.car)+(t.demo?' · ДЕМО':'')+'</div><h2>'+routeTitle(t)+'</h2></div><div class="grid three gap">'+stat('coin','Наличные',money(s.cash))+stat('coin','Картой',money(s.card))+stat('coin','Долг',money(s.debt))+'</div><details class="box gap"><summary>Маршрут</summary>'+stationDetails(t)+'</details><details class="box gap"><summary>Остатки и выдача инвентаря</summary>'+listStock(t)+'</details><details class="box gap"><summary>Журнал · '+t.events.length+'</summary>'+eventRows(t.events,t.events.length)+'</details>'}
 function more(t){return title('Ещё','Учёт, архив и данные на устройстве.')+'<div class="tilegrid">'+tool('linen','Бельё','Приёмка и выдача','go-linen')+tool('box','Инвентарь','Посуда по местам','go-inventory')+tool('history','Журнал','Все действия','go-history')+tool('route','Маршрут','Ручное расписание','route')+tool('route','Карта маршрута','Станции, GPS и время в пути','go-map')+'</div><div class="sectionhead"><h2>Управление рейсом</h2></div><div class="card list">'+(t&&!t.demo?btn('<div class="row-main">'+ic('check')+'<div><strong>Закрыть рейс</strong><small>Сохранить итоги в архиве</small></div></div>'+ic('chev'),'close-trip','wide-row'):'')+(!t||t.demo?btn('<div class="row-main">'+ic('plus')+'<div><strong>Создать свой рейс</strong><small>Чистый учёт и свой маршрут</small></div></div>'+ic('chev'),'new-trip','wide-row'):'')+'</div>'+archiveList()+dataTools()}
-function dataTools(){return '<div class="sectionhead"><h2>Данные и офлайн</h2></div><div class="card"><p class="desc">Изменения сначала сохраняются на устройстве. Если администратор включил облачный режим, рейсы синхронизируются с вашим профилем после входа. Скачайте копию перед очисткой данных браузера.</p><div class="actions gap">'+btn('Облачный профиль','sync-open','primary')+btn(ic('backup')+'Скачать копию','backup','soft')+btn('Восстановить из файла','restore')+'</div><div class="divider"></div><details><summary>Как пользоваться без интернета</summary><p class="help">Один раз откройте приложение при подключении к сети и дождитесь отметки «Готов к офлайн». В Safari на iPhone: «Поделиться» → «На экран Домой». На Android: меню браузера → «Установить приложение». Для работы используйте один и тот же браузер или установленное приложение. На общем устройстве не храните рабочие записи без необходимости.</p><p class="help">Подсказки о станциях работают, пока приложение открыто. Поиск остановок доступен через <a href="https://rasp.yandex.ru/" target="_blank" rel="noopener noreferrer">Яндекс Расписания</a> при подключённом источнике. Каждый облачный профиль видит свои записи.</p></details></div>'}
+function dataTools(){return '<div class="sectionhead"><h2>Данные и офлайн</h2></div><div class="card"><p class="desc">Изменения сначала сохраняются на устройстве. Если администратор включил облачный режим, рейсы синхронизируются с вашим профилем после входа. Скачайте копию перед очисткой данных браузера.</p><div class="actions gap">'+btn('Облачный профиль','sync-open','primary')+btn(ic('backup')+'Скачать копию','backup','soft')+btn('Восстановить из файла','restore')+(state.recovery.length?btn('Копии на устройстве · '+state.recovery.length,'restore-local-list'):'')+'</div><div class="divider"></div><details><summary>Как пользоваться без интернета</summary><p class="help">Один раз откройте приложение при подключении к сети и дождитесь отметки «Готов к офлайн». В Safari на iPhone: «Поделиться» → «На экран Домой». На Android: меню браузера → «Установить приложение». Для работы используйте один и тот же браузер или установленное приложение. На общем устройстве не храните рабочие записи без необходимости.</p><p class="help">Подсказки о станциях работают, пока приложение открыто. Поиск остановок доступен через <a href="https://rasp.yandex.ru/" target="_blank" rel="noopener noreferrer">Яндекс Расписания</a> при подключённом источнике. Каждый облачный профиль видит свои записи.</p></details></div>'}
 const stockLabel={receipt:'Приёмка',issue:'Выдача',return:'Возврат'};
 function history(t){const s=commerceSummary(t.commerce);return title('Журнал рейса','Операции вагона '+e(t.car)+' · время московское')+'<div class="grid three">'+stat('coin','Наличные',money(s.cash),'good')+stat('coin','Картой',money(s.card),'good')+stat('coin','Не оплачено',money(s.debt),'amber')+'</div><div class="card gap"><div class="row-head"><h2>Все операции</h2>'+badge(String(t.events.length))+'</div>'+eventRows(t.events,t.events.length)+'</div>'}
 const routeImports=new WeakMap();
@@ -91,7 +91,59 @@ function renumber(){ $$('#stopInputs .route-edit').forEach((el,i)=>el.querySelec
 function routeDialog(){const t=trip();if(!t){notify('Сначала создайте рейс');return}dial('Маршрут поезда '+e(t.train),stationDetails(t)+'<div class="actions">'+btn('Изменить маршрут','edit-route','soft')+btn('Открыть карту','go-map')+'</div>','Справа: прибытие / отправление, МСК. Время вносит проводник.')}
 function exportBackup(snapshot=db, label='резервная_копия'){const contents=JSON.stringify(snapshot,null,2);const u=URL.createObjectURL(new Blob([contents],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='РЕЙС_'+label+'_'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),15000);notify('Копия подготовлена к скачиванию')}
 let pendingRestore=null;
-async function restoreSelect(input){const f=input.files[0], context=expected();if(!f)return;try{if(f.size>15e6)throw Error('Файл больше 15 МБ');const d=JSON.parse(await f.text());verifyBackup(d,x=>validateCommerce(x,catalog));if(profile.id!==context.profile||state.generation!==context.generation)return;pendingRestore=d;dial('Заменить местные данные?','<p>В файле рейсов: '+d.trips.length+'. В браузере сейчас: '+db.trips.length+'. Приложение сохранит предыдущий набор для скачивания в разделе «Облачный профиль».</p><div class="actions">'+btn('Скачать текущие','backup','soft')+btn('Заменить из копии','restore-confirm','warn')+'</div>','Проверка формата и остатков пройдена.')}catch(err){fail(err)}}
+function restorePreview(snapshot, context) {
+  pendingRestore = null;
+  verifyBackup(snapshot, x => validateCommerce(x, catalog));
+  if (sameBackup(snapshot, db)) {
+    dial('Данные совпадают', '<p role="status">В копии те же данные, что и в текущем профиле. Изменений нет.</p>'+
+      '<div class="actions">'+btn('Готово','dismiss','primary')+'</div>');
+    return;
+  }
+  pendingRestore = {snapshot, context};
+  const archived = snapshot.trips.filter(t => t.closed).length;
+  const active = snapshot.trips.find(t => t.id === snapshot.active);
+  const activeLabel = active ? 'Поезд '+e(active.train)+' · вагон '+e(active.car)+' · '+e(active.date) : 'Нет';
+  dial('Заменить местные данные?',
+    '<p>В копии рейсов: '+snapshot.trips.length+'. Из них закрытых: '+archived+'. В текущем профиле: '+db.trips.length+'.</p>'+
+    '<p>Активный рейс в копии: '+activeLabel+'.</p>'+
+    '<p>Текущие рейсы и журнал будут сохранены в разделе «Копии на устройстве».</p>'+
+    '<div class="actions">'+btn('Отмена','dismiss')+btn('Скачать текущие','backup','soft')+
+    btn('Заменить из копии','restore-confirm','warn')+'</div>',
+    'Копия проверена. При восстановлении весь набор рейсов будет заменён.');
+}
+async function restoreSelect(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const context = expected();
+  input.value = '';
+  input.disabled = true;
+  try {
+    if (file.size > 15e6) throw Error('Файл больше 15 МБ');
+    const text = await file.text();
+    if (!input.isConnected || !$('#modal').open) return;
+    if (profile.id !== context.profile || state.generation !== context.generation) {
+      throw Error('Рейсы изменились. Выберите файл заново.');
+    }
+    let snapshot;
+    try { snapshot = JSON.parse(text) }
+    catch { throw Error('Файл не удалось прочитать как JSON. Выберите резервную копию РЕЙС.') }
+    restorePreview(snapshot, context);
+  } catch (error) {
+    if (input.isConnected && $('#modal').open) fail(error);
+  } finally {
+    input.disabled = false;
+  }
+}
+function localRecoveryList() {
+  const rows = state.recovery.map((_, i) =>
+    '<div class="box gap"><strong>Копия '+(i+1)+'</strong><div class="actions">'+
+    btn('Открыть копию '+(i+1), 'restore-local-preview', 'primary', 'data-recovery="'+i+'"')+
+    btn('Скачать копию '+(i+1), 'sync-recovery', 'soft', 'data-recovery="'+i+'"')+'</div></div>'
+  ).reverse().join('');
+  dial('Копии на устройстве', rows,
+    'Здесь хранятся прежние версии данных. Скачайте нужные копии перед очисткой данных браузера.');
+}
+
 function render(){const t=trip();if(cleanup){cleanup();cleanup=null}navs();let html='';
  if(selectedArchive){const at=getView();if(at)html=archive(at);else selectedArchive=null}
  if(!html)html=page==='more'?more(t):!t?noTrip():page==='home'?(t.demo?noTrip():home(t)):page==='map'?title('Карта маршрута',e(t.train)+' · вагон '+e(t.car))+'<div id="routeMap"></div>':page==='wagon'?wagon(t):page==='inventory'||page==='linen'?inv(t,page==='linen'):page==='history'?history(t):'<div id="trade"></div>';
@@ -134,8 +186,31 @@ async function act(a,b){const t=trip();
  if(a==='close-trip'){return dial('Закрыть рейс?','<p>После закрытия журнал и остатки доступны только для просмотра. Остатки можно будет перенести в следующий рейс того же вагона.</p><div class="actions">'+btn('Оставить открытым','dismiss')+btn('Закрыть рейс','close-confirm','warn')+'</div>')}
  if(a==='close-confirm'){if(await edit((v,n)=>{if(commerceSummary(v.commerce).debt>0)throw Error('Есть непогашенные долги. Закройте их в разделе «Товары».');closeTrip(v);n.active=null})){goRender();nav('more');notify('Рейс сохранён в архиве')}return}
  if(a==='archive'){selectedArchive=b.dataset.id;render();return}if(a==='back-more'){selectedArchive=null;nav('more');return}
- if(a==='backup')return exportBackup();if(a==='restore'){pendingRestore=null;return dial('Восстановление','<label>Файл копии РЕЙС<input type="file" id="backupFile" accept=".json,application/json"></label>','Сначала проверим файл и покажем количество рейсов.')}
- if(a==='restore-confirm'&&pendingRestore){if(await save(pendingRestore,{recover:true})){pendingRestore=null;dismiss();nav('home');notify('Данные восстановлены')}return}
+ if(a==='backup')return exportBackup();
+ if(a==='restore'){
+  pendingRestore=null;
+  return dial('Восстановление','<label>Файл копии РЕЙС<input type="file" id="backupFile" accept=".json,application/json"></label>',
+    'Выберите файл JSON размером до 15 МБ. Сначала проверим копию и покажем, какие рейсы в ней есть.');
+ }
+ if(a==='restore-local-list')return localRecoveryList();
+ if(a==='restore-local-preview'){
+  const snapshot=state.recovery[Number(b.dataset.recovery)];
+  if(snapshot)restorePreview(snapshot,expected());
+  return;
+ }
+ if(a==='restore-confirm'&&pendingRestore){
+  const {snapshot,context}=pendingRestore;
+  pendingRestore=null;
+  b.disabled=true;
+  if(await save(snapshot,{recover:true},context)){
+   dismiss();
+   nav(!snapshot.active&&snapshot.trips.length?'more':'home');
+   notify('Данные восстановлены');
+  }else if(b.isConnected){
+   $('#err').append(' Откройте копию заново.');
+  }
+  return;
+ }
 }
 document.addEventListener('click',ev=>{const b=ev.target.closest('button[data-act]');if(!b||b.closest('#trade'))return;if(!db)return;act(b.dataset.act,b).catch(fail)});
 document.addEventListener('submit',ev=>{const f=ev.target.closest('form[data-form]');if(!f||f.closest('#trade'))return;ev.preventDefault();submitForm(f).catch(fail)});
